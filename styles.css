@@ -1328,6 +1328,7 @@ body.touch-mode .shop-prompt .sp-key { display: none; }
   padding: 14px 20px 8px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   display: grid;
   gap: 16px;
 }
@@ -1563,6 +1564,7 @@ body.touch-mode .hud-center { display: none; }
   padding: 14px 20px 10px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   display: grid;
   gap: 10px;
 }

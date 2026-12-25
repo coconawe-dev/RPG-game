@@ -564,28 +564,35 @@ class Game {
     });
 
     // ---- 모바일 확대(더블탭 · 핀치) 차단 ----
+    // Safari 핀치(제스처) 확대·축소 + 두 손가락 터치 중 브라우저 페이지 핀치 줌 방지.
+    // 조이스틱 + 시점 회전 같은 게임 동시 터치는 이벤트를 막지 않으므로 그대로 동작한다.
     const stopMulti = (e) => {
       if (e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault();
     };
     document.addEventListener('touchstart', stopMulti, { passive: false });
     document.addEventListener('touchmove', stopMulti, { passive: false });
     ['gesturestart', 'gesturechange', 'gestureend'].forEach((name) => {
-      document.addEventListener(name, (e) => e.preventDefault(), { passive: false });
+      document.addEventListener(name, (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
     });
     // 더블탭(300ms 이내 두 번째 탭) 확대 방지
     // 주의: 버튼 · 입력칸 · 직업 카드처럼 누르는 요소에서 preventDefault 하면 그 탭의 click 이
     // 사라져 휴대폰에서 "방 참가"나 직업 선택이 눌리지 않는 것처럼 보인다. 그래서 게임 화면과
     // 빈 배경에서만 막고, 실제로 누르는 컨트롤은 그대로 둔다.
+    // (캔버스 짧은 탭 공격은 touchstart/end 의 endLook 이 직접 처리하므로 preventDefault 와 무관하게 동작)
     let lastTouchEnd = 0;
-    const TAP_CONTROL = 'button, input, textarea, select, a, label, .class-card, .mp-panel, .mp-join-row, .shop-item, .slot, .tbtn, .joy';
+    let lastTouchPos = null;
+    const TAP_CONTROL = 'button, input, textarea, select, a, label, [role="button"], .btn, .mini, .tool-btn, .mode-toggle, .mp-go, .mp-mode, .class-card, .mp-panel, .mp-join-row, .shop-item, .sp-card, .slot, .tbtn, .joy, .shop-prompt, .quest-toggle';
     document.addEventListener('touchend', (e) => {
       const now = Date.now();
       const t = e.target;
       const onControl = !!(t && t.closest && t.closest(TAP_CONTROL));
-      if (!onControl && now - lastTouchEnd < 320 && e.cancelable) e.preventDefault();
+      const touch = (e.changedTouches && e.changedTouches[0]) || null;
+      const near = !lastTouchPos || !touch || (Math.abs(touch.clientX - lastTouchPos.x) < 46 && Math.abs(touch.clientY - lastTouchPos.y) < 46);
+      if (!onControl && near && now - lastTouchEnd < 320 && e.cancelable) e.preventDefault();
       lastTouchEnd = now;
+      lastTouchPos = touch ? { x: touch.clientX, y: touch.clientY } : null;
     }, { passive: false });
-    document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+    document.addEventListener('dblclick', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
     // iOS Safari 핀치 줌 (일부 버전)
     document.addEventListener('wheel', (e) => {
       if (e.ctrlKey && e.cancelable) e.preventDefault();
